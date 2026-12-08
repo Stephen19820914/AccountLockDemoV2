@@ -1,0 +1,75 @@
+@page
+@model AccountLockDemo.Pages.Admin.LocksModel
+@functions {
+    static string KindName(LockKind kind) => kind == LockKind.Account ? "帳號" : "IP";
+    static string Local(DateTimeOffset time) => time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+}
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>來電解鎖管理</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+        .scroll { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { text-align: left; padding: .6rem; border-bottom: 1px solid #d1d5db; }
+        form { display: inline; }
+        button { padding: .5rem .8rem; margin: .1rem; }
+        .ok { color: #15803d; }
+    </style>
+</head>
+<body>
+    <h1>來電解鎖管理</h1>
+    <p>解鎖前請先核對來電者身分。來電者說不是自己輸入錯誤時，請選「只解鎖帳號」，鎖住的 IP 可能是攻擊者。</p>
+    @if (Model.Message is not null)
+    {
+        <p class="ok" role="status">@Model.Message</p>
+    }
+
+    <h2>目前鎖定（@Model.State.Locks.Count）</h2>
+    <div class="scroll">
+        <table>
+            <tr><th>類型</th><th>鎖定對象</th><th>相關 IP／帳號</th><th>鎖定時間</th><th>自動解鎖</th><th></th></tr>
+            @foreach (var x in Model.State.Locks.OrderByDescending(x => x.LockedAt))
+            {
+                <tr>
+                    <td>@KindName(x.Kind)</td>
+                    <td>@x.Value</td>
+                    <td>@x.Related</td>
+                    <td>@Local(x.LockedAt)</td>
+                    <td>@(x.LockedUntil is { } until ? Local(until) : "須來電解鎖")</td>
+                    <td>
+                        <form method="post" asp-page-handler="Unlock">
+                            <input type="hidden" name="kind" value="@x.Kind" />
+                            <input type="hidden" name="value" value="@x.Value" />
+                            @if (x.Kind == LockKind.Account)
+                            {
+                                <button name="relatedIp" value="@x.Related">解鎖帳號＋IP</button>
+                                <button>只解鎖帳號</button>
+                            }
+                            else
+                            {
+                                <button>解鎖 IP</button>
+                            }
+                        </form>
+                    </td>
+                </tr>
+            }
+        </table>
+    </div>
+
+    <h2>最近 20 筆紀錄</h2>
+    <div class="scroll">
+        <table>
+            <tr><th>時間</th><th>動作</th><th>對象</th><th>執行者</th></tr>
+            @foreach (var x in Model.State.Audit.AsEnumerable().Reverse().Take(20))
+            {
+                <tr><td>@Local(x.Time)</td><td>@x.Action</td><td>@KindName(x.Kind) @x.Value</td><td>@x.By</td></tr>
+            }
+        </table>
+    </div>
+    <p><a asp-page="/Index">回首頁</a></p>
+</body>
+</html>

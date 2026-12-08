@@ -1,0 +1,64 @@
+@page
+@model LoginModel
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>登入</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #f3f4f6; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+        form { background: #fff; padding: 2rem; border-radius: 12px; width: min(320px, 80vw); box-shadow: 0 2px 12px #0002; }
+        h1 { margin-top: 0; font-size: 1.4rem; }
+        input { width: 100%; box-sizing: border-box; padding: .6rem; margin: .3rem 0 1rem; font-size: 1rem; }
+        button { width: 100%; padding: .7rem; font-size: 1rem; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; }
+        button:disabled { background: #6b7280; }
+        .error { color: #b91c1c; }
+        .locked { background: #fef2f2; padding: .8rem; border-radius: 6px; line-height: 1.6; overflow-wrap: anywhere; }
+        .error ul { list-style: none; padding: 0; }
+    </style>
+</head>
+<body>
+    <form method="post">
+        <h1>登入</h1>
+        <div asp-validation-summary="All" class="error" role="alert"></div>
+        @if (Model.LockedUntil is { } until)
+        {
+            <p class="locked">
+                <strong><time datetime="@until.ToString("O")">@until.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</time></strong>
+                之後才能再登入。<br />
+                您的 IP：<strong>@Model.ClientIp</strong>
+            </p>
+        }
+        else if (Model.IsLocked)
+        {
+            <p class="locked">
+                請來電 <strong>@Model.SupportPhone</strong> 解鎖後再登入。<br />
+                來電時請提供您的帳號，以及 IP：<strong>@Model.ClientIp</strong>
+            </p>
+        }
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <label asp-for="UserName">帳號</label>
+        <input asp-for="UserName" autocomplete="username" />
+
+        <label asp-for="Password">密碼</label>
+        <input asp-for="Password" type="password" autocomplete="current-password" />
+
+        <button id="submit" data-wait="@Model.WaitSeconds">登入</button>
+    </form>
+
+    <script>
+        // 倒數只是提示使用者，真正的限制在伺服器端
+        const button = document.getElementById('submit');
+        const endsAt = Date.now() + Number(button.dataset.wait) * 1000;
+        function tick() {
+            const left = Math.ceil((endsAt - Date.now()) / 1000);
+            button.disabled = left > 0;
+            button.textContent = left > 0 ? `請等待 ${left} 秒` : '登入';
+            if (left > 0) setTimeout(tick, 250);
+        }
+        tick();
+    </script>
+</body>
+</html>

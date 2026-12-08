@@ -1,0 +1,18 @@
+@page
+@model IndexModel
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>首頁</title>
+</head>
+<body>
+    <h1>登入成功，@User.Identity!.Name</h1>
+    @if (User.IsInRole("Admin"))
+    {
+        <p><a asp-page="/Admin/Locks">來電解鎖管理</a></p>
+    }
+    <form method="post" asp-page-handler="Logout"><button>登出</button></form>
+</body>
+</html>
